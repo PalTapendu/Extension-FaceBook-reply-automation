@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "FB Comment Assist",
+  "version": "14.4.0",
+  "description": "Open a post/reel yourself, then auto-like & auto-reply to its comments from a side panel \u2014 with optional AI-generated replies.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "sidePanel",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://www.facebook.com/*",
+    "https://business.facebook.com/*",
+    "https://api.groq.com/*",
+    "https://api.openai.com/*",
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "action": {
+    "default_title": "FB Comment Assist \u2014 open side panel"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.facebook.com/*",
+        "https://business.facebook.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}

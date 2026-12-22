@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>FB Comment Assist</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <div class="app">
+    <div id="tabOverlay" class="tab-overlay hidden">
+      <div class="overlay-box">
+        <div class="overlay-title">This tab isn't Facebook</div>
+        <div class="overlay-sub">Please open a Facebook Reel or Post with its comment section, then come back here.</div>
+      </div>
+    </div>
+    <div class="app-content" id="appContent">
+    <header>
+      <div class="brand">
+        <span class="brand-mark">FCA</span>
+        <div class="brand-text">
+          <h1>FB Comment Assist</h1>
+          <span class="brand-sub">by Tapendu Pal</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <span id="statusBadge" class="badge idle"><span class="badge-dot"></span>Idle</span>
+        <button id="themeToggle" class="icon-btn" title="Toggle dark/light mode">
+          <svg class="icon-moon" viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 1 0 20.354 15.354z"/></svg>
+          <svg class="icon-sun hidden" viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.22 4.22l1.77 1.77M18 18l1.78 1.78M2 12h2.5M19.5 12H22M4.22 19.78 6 18M18 6l1.78-1.78"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="top-actions-row">
+      <div class="top-action">
+        <label class="switch">
+          <input type="checkbox" id="runInBackground" checked />
+          <span class="slider"></span>
+        </label>
+        <span class="top-action-label">Background</span>
+        <button type="button" class="info-btn" tabindex="0">ⓘ<span class="tooltip-text">When on, the automation keeps running at full speed even if you switch to another app. When off, it auto-pauses the moment this tab is out of view and auto-resumes when you come back.</span></button>
+      </div>
+      <div class="top-action">
+        <button type="button" id="btnConnectApi" class="top-action-btn"><span id="aiStatusDot" class="ai-status-dot"></span>API Setup</button>
+        <button type="button" class="info-btn" tabindex="0">ⓘ<span class="tooltip-text">Connect an AI provider (Groq, OpenAI, Gemini, or a custom OpenAI-compatible endpoint) so replies can be generated automatically for comments that don't match a keyword rule.</span></button>
+      </div>
+      <div class="top-action">
+        <button type="button" id="btnHealthCheck" class="top-action-btn">Health Check</button>
+        <button type="button" class="info-btn" tabindex="0">ⓘ<span class="tooltip-text">Checks, without changing anything: whether comments, the Like/Reply buttons, the caption, and the comment filter are detectable on this page — catches a Facebook layout change before you commit to a run.</span></button>
+      </div>
+    </div>
+    <span id="aiConnectStatus" class="ai-connect-status"></span>
+
+    <p class="hint intro">Open a post or reel on Facebook first, then set this up.</p>
+
+    <!-- Step indicator -->
+    <div class="stepper" id="stepper">
+      <button type="button" class="step-dot" data-step="0"><span class="num">1</span><span class="label">Replies</span></button>
+      <div class="step-line"></div>
+      <button type="button" class="step-dot" data-step="1"><span class="num">2</span><span class="label">Rules</span></button>
+      <div class="step-line"></div>
+      <button type="button" class="step-dot" data-step="2"><span class="num">3</span><span class="label">Run</span></button>
+    </div>
+
+    <!-- TAB 1: Reply settings + reel scope -->
+    <section id="step-rules" class="step">
+      <div class="tab-header-row">
+        <span class="tab-header-title">Replies &amp; Reel Scope</span>
+        <button type="button" id="resetTab1" class="reset-btn" title="Reset this tab's fields to defaults">Reset</button>
+      </div>
+
+      <div class="field-card">
+        <h3 class="eyebrow"><span class="eyebrow-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-4 4v-4H5.5A1.5 1.5 0 0 1 4 14.5v-9z"/></svg></span>Default Replies <span class="req">Reply 1 required · up to 10</span><button type="button" class="info-btn" tabindex="0">ⓘ<span class="tooltip-text">A reply is picked at random from these for each comment, so replies don't feel repetitive.</span></button></h3>
+        <div id="replyList"></div>
+        <button id="addReply" class="secondary">+ Add another reply</button>
+      </div>
+
+      <div class="field-card">
+        <h3 class="eyebrow"><span class="eyebrow-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3a2.5 2.5 0 0 1 2.5 2.5v.586a1 1 0 0 0 .293.707l1.914 1.914a1 1 0 0 1 0 1.414l-8.5 8.5a1 1 0 0 1-.707.293H6a1 1 0 0 1-1-1v-4a1 1 0 0 1 .293-.707l8.5-8.5A1 1 0 0 1 14.5 3z"/><circle cx="7" cy="17" r="1.2"/></svg></span>Signature <span class="opt">optional</span><button type="button" class="info-btn" tabindex="0">ⓘ<span class="tooltip-text">Appended to every reply on its own new line, after the reply text is decided — works the same whether the reply came from AI, a keyword rule, or the default pool. Purely local: never sent to or mentioned in the AI request.</span></button></h3>
+        <input type="text" id="replySignature" maxlength="60" placeholder="e.g. — Team (your page name)" />
+      </div>
+
+      <div class="field-card">
+        <h3 class="eyebrow"><span class="eyebrow-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6.5 7.5V19l-3-1.5v-5L4 5z"/></svg></span>Keyword Rules <span class="opt">optional</span><button type="button" class="info-btn" tabindex="0">ⓘ<span class="tooltip-text">Comma-separate keywords for one reply, e.g. "price, cost, how much". A match always overrides the random default.</span></button></h3>
+        <div id="ruleList"></div>
+        <button id="addRule" class="secondary">+ Add rule</button>
+      </div>
+
+      <div class="field-card">
+        <h3 class="eyebrow"><span class="eyebrow-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg></span>Reel Scope<button type="button" class="info-btn" tabindex="0">ⓘ<span class="tooltip-text">How many reels should this run cover, moving to the next one automatically via the down-arrow?</span></button></h3>
+        <div class="radio-group" id="reelScopeGroup">
+          <label class="radio-row"><input type="radio" name="reelScope" value="current" /> Just this reel (no auto-advance)</label>
+          <label class="radio-row"><input type="radio" name="reelScope" value="3" /> 3 reels</label>
+          <label class="radio-row"><input type="radio" name="reelScope" value="5" checked /> 5 reels</label>
+          <label class="radio-row"><input type="radio" name="reelScope" value="10" /> 10 reels</label>
+          <label class="radio-row"><input type="radio" name="reelScope" value="all" /> All reels — until none remain</label>
+          <label class="radio-row"><input type="radio" name="reelScope" value="custom" /> Custom number</label>
+        </div>
+        <div class="custom-range hidden" id="reelScopeCustomInput">
+          <label>Number of reels <input type="number" id="reelScopeCustomValue" min="1" value="7" /></label>
+        </div>
+      </div>
+
+      <div class="nav">
+        <span></span>
+        <button class="next" data-next="1">Next</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: Filter + skip condition + action type -->
+    <section id="step-filter" class="step hidden">
+      <div class="tab-header-row">
+        <span class="tab-header-title">Filter &amp; Rules</span>
+        <button type="button" id="resetTab2" class="reset-btn" title="Reset this tab's fields to defaults">Reset</button>
+      </div>
+
+      <div class="field-card">
+        <h3 class="eyebrow"><span class="eyebrow-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M7 12h10"/><path d="M10 18h4"/></svg></span>Comment Filter<button type="button" class="info-btn" tabindex="0">ⓘ<span class="tooltip-text">Which Facebook comment filter should be applied on each reel/post before running?</span></button></h3>
+        <div class="radio-group" id="filterTypeGroup">
+          <label class="radio-row"><input type="radio" name="filterType" value="most_relevant" /> Most relevant</label>
+          <label class="radio-row"><input type="radio" name="filterType" value="newest" checked /> Newest</label>
+          <label class="radio-row"><input type="radio" name="filterType" value="all_comments" /> All comments</label>
+          <label class="radio-row"><input type="radio" name="filterType" value="hidden_by_you" /> Hidden by you</label>
+        </div>
+      </div>
+
+      <div class="field-card">
+        <h3 class="eyebrow"><span class="eyebrow-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5v14l9-7-9-7z"/><path d="M18 5v14"/></svg></span>Skip Condition<button type="button" class="info-btn" tabindex="0">ⓘ<span class="tooltip-text">When should a comment be skipped entirely (no like, no reply, no time wasted checking further)?</span></button></h3>
+        <div class="radio-group" id="skipConditionGroup">
+          <label class="radio-row"><input type="radio" name="skipCondition" value="already_liked" /> Skip if already liked by you</label>
+          <label class="radio-row"><input type="radio" name="skipCondition" value="already_replied" /> Skip if already replied by you</label>
+          <label class="radio-row"><input type="radio" name="skipCondition" value="either" checked /> Skip if either already liked or already replied</label>
+          <label class="radio-row"><input type="radio" name="skipCondition" value="none" /> No skip — process every comment</label>
+        </div>
+      </div>
+
+      <div class="field-card">
+        <h3 class="eyebrow"><span class="eyebrow-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13h5l-1 8 8-10h-5l1-8z"/></svg></span>Action Type<button type="button" class="info-btn" tabindex="0">ⓘ<span class="tooltip-text">What should happen to a comment that isn't skipped?</span></button></h3>
+        <div class="radio-group" id="actionTypeGroup">
+          <label class="radio-row"><input type="radio" name="actionType" value="like_only" /> Only like</label>
+          <label class="radio-row"><input type="radio" name="actionType" value="reply_only" /> Only reply</label>
+          <label class="radio-row"><input type="radio" name="actionType" value="like_and_reply" checked /> Like with reply</label>
+        </div>
+      </div>
+
+      <div class="nav">
+        <button class="back" data-back="0">Back</button>
+        <button class="next" data-next="2">Next</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: Action limit, delay, run controls, history -->
+    <section id="step-run" class="step hidden">
+      <div class="tab-header-row">
+        <span class="tab-header-title">Run Settings</span>
+        <button type="button" id="resetTab3" class="reset-btn" title="Reset this tab's fields to defaults">Reset</button>
+      </div>
+
+      <div class="field-card">
+        <h3 class="eyebrow"><span class="eyebrow-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15a8 8 0 0 1 16 0"/><path d="M12 15l4-5"/><path d="M12 15h.01"/></svg></span>Action Limit<button type="button" class="info-btn" tabindex="0">ⓘ<span class="tooltip-text">Only comments that actually get liked/replied count here — skipped comments never use up the limit, and are moved past instantly with no wait.</span></button></h3>
+        <div class="radio-group" id="actionLimitModeGroup">
+          <label class="radio-row"><input type="radio" name="actionLimitMode" value="per_reel" checked /> Per reel — this many actions in each reel</label>
+          <label class="radio-row"><input type="radio" name="actionLimitMode" value="total" /> Total — this many actions across the whole run</label>
+        </div>
+        <div class="limit-value-row">
+          <input type="number" id="actionLimitValue" min="1" value="20" />
+          <label class="checkbox inline"><input type="checkbox" id="actionLimitAll" /> All unhandled comments</label>
+        </div>
+        <div class="chip-row" id="actionLimitChips">
+          <button type="button" class="chip" data-value="10">10</button>
+          <button type="button" class="chip" data-value="20">20</button>
+          <button type="button" class="chip" data-value="50">50</button>
+          <button type="button" class="chip" data-value="100">100</button>
+        </div>
+      </div>
+
+      <div class="field-card">
+        <h3 class="eyebrow"><span class="eyebrow-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span>Delay Between Actions<button type="button" class="info-btn" tabindex="0">ⓘ<span class="tooltip-text">Applies only after a comment is actually liked/replied. Skipped comments move to the next one instantly — no gap wasted on checks.</span></button></h3>
+        <div class="radio-group" id="delayProfileGroup">
+          <label class="radio-row"><input type="radio" name="delayProfile" value="instant" /> Instant — no gap</label>
+          <label class="radio-row"><input type="radio" name="delayProfile" value="fast" /> Fast — random 3–5s</label>
+          <label class="radio-row"><input type="radio" name="delayProfile" value="normal" checked /> Normal — random 5–8s</label>
+          <label class="radio-row"><input type="radio" name="delayProfile" value="relaxed" /> Relaxed — random 8–12s</label>
+          <label class="radio-row"><input type="radio" name="delayProfile" value="custom" /> Custom range</label>
+        </div>
+        <div class="custom-range hidden" id="customRangeInputs">
+          <label>Min sec <input type="number" id="customDelayMin" min="0" value="5" /></label>
+          <label>Max sec <input type="number" id="customDelayMax" min="0" value="10" /></label>
+        </div>
+
+        <label class="checkbox no-mb">
+          <input type="checkbox" id="dryRun" /> Dry run — log only, don't actually like or reply
+        </label>
+      </div>
+
+      <div class="controls">
+        <button id="btnStart" class="primary">Start</button>
+        <button id="btnPause" class="secondary" disabled>Pause</button>
+        <button id="btnStop" class="danger" disabled>Stop</button>
+        <button id="btnSkipReel" class="secondary" disabled title="Abandon the rest of this reel's comments and move straight to the next reel">Skip this reel</button>
+        <button id="btnRerun" class="secondary" disabled title="Clear the log and start again from the beginning, using the current settings">Rerun</button>
+        <button id="btnClearLog" class="secondary" title="Clear the Activity Log below (does not affect Run History)">Clear Activity Log</button>
+      </div>
+
+      <div class="progress-block">
+        <div id="progressUnboundedMsg" class="progress-unbounded-msg hidden">No limit set ("All") — nothing to count toward, so the bar below is disabled.</div>
+        <div class="progress-track" id="progressTrack"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-meta">
+          <span id="progressLabel" class="eta-label">Not running</span>
+        </div>
+      </div>
+
+      <div class="counters">
+        <div class="counter"><span class="counter-value" id="countProcessed">0</span><span class="counter-label">Processed</span></div>
+        <div class="counter"><span class="counter-value" id="countActioned">0</span><span class="counter-label">Actioned</span></div>
+        <div class="counter"><span class="counter-value" id="countSkipped">0</span><span class="counter-label">Skipped</span></div>
+        <div class="counter"><span class="counter-value" id="countReels">0</span><span class="counter-label">Reels</span></div>
+      </div>
+
+      <h3 class="eyebrow standalone-header"><span class="eyebrow-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12"/><path d="M8 12h12"/><path d="M8 18h12"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/></svg></span>Activity Log</h3>
+      <div id="log" class="log"></div>
+
+      <h3 class="eyebrow standalone-header"><span class="eyebrow-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v5l3 2"/></svg></span>Run History <span class="opt">last 10</span></h3>
+      <div id="historyList" class="history"></div>
+      <button id="exportCsv" class="secondary">Export history as CSV</button>
+
+      <div class="nav">
+        <button class="back" data-back="1">Back</button>
+        <span></span>
+      </div>
+    </section>
+
+    <footer>Created by Tapendu Pal</footer>
+    </div>
+
+    <!-- AI provider settings dialog (v9) -->
+    <div id="aiSettingsOverlay" class="modal-overlay hidden">
+      <div class="modal-box">
+        <div class="modal-header">
+          <span class="modal-title">Connect AI Provider<button type="button" class="info-btn" tabindex="0">ⓘ<span class="tooltip-text">When on, replies for comments that don't match a keyword rule are generated by AI, using the reel caption plus a batch of comments. Comments with no readable text (image/GIF/sticker-only) still use the default reply pool, since the AI can't see attachments. Your API key is saved only in this extension's local storage on this device.</span></button></span>
+          <button type="button" id="aiSettingsClose" class="icon-btn" title="Close">✕</button>
+        </div>
+
+        <label class="checkbox no-mb">
+          <input type="checkbox" id="aiEnabled" /> Enable AI-generated replies
+        </label>
+
+        <div class="field-card nested">
+          <label class="modal-field">
+            Provider
+            <select id="aiProvider">
+              <option value="groq">Groq</option>
+              <option value="openai">OpenAI</option>
+              <option value="gemini">Google Gemini</option>
+              <option value="other">Other (OpenAI-compatible)</option>
+            </select>
+          </label>
+
+          <label class="modal-field">
+            API Key
+            <input type="password" id="aiApiKey" placeholder="Paste your API key" autocomplete="off" />
+          </label>
+
+          <label class="modal-field">
+            Model <span class="opt">optional — defaults per provider</span>
+            <input type="text" id="aiModel" placeholder="e.g. llama-3.3-70b-versatile" />
+          </label>
+
+          <label class="modal-field hidden" id="aiBaseUrlRow">
+            Base URL <span class="opt">only for "Other"</span>
+            <input type="text" id="aiBaseUrl" placeholder="https://your-endpoint.example.com/v1/chat/completions" />
+          </label>
+
+          <label class="modal-field">
+            Batch size <span class="opt">comments sent per AI request</span>
+            <input type="number" id="aiBatchSize" min="1" max="100" value="30" />
+          </label>
+
+          <div class="modal-field">
+            If the AI request fails or the key runs out
+            <div class="radio-group">
+              <label class="radio-row"><input type="radio" name="aiOnFailure" value="fallback" checked /> Use the default reply pool instead</label>
+              <label class="radio-row"><input type="radio" name="aiOnFailure" value="stop" /> Stop the automation</label>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="field-card nested">
+          <p class="hint" style="font-weight:600;color:var(--text);margin-bottom:6px;">Reply Type</p>
+
+          <label class="modal-field">
+            Tone
+            <select id="replyTone">
+              <option value="professional">Professional</option>
+              <option value="engaging" selected>Engaging</option>
+              <option value="casual">Casual</option>
+            </select>
+          </label>
+
+          <div class="modal-field">
+            Reply language
+            <div class="radio-group">
+              <label class="radio-row"><input type="radio" name="replyLanguageMode" value="match" checked /> Match the comment's language</label>
+              <label class="radio-row"><input type="radio" name="replyLanguageMode" value="english" /> Always reply in English</label>
+            </div>
+          </div>
+
+          <div class="modal-field">
+            When someone asks for a link, verified source, or video course
+            <div class="radio-group">
+              <label class="radio-row"><input type="radio" name="linkQueryMode" value="ai" checked /> I'll handle this comment myself — AI answers from the caption if it can, otherwise asks them to DM</label>
+              <label class="radio-row"><input type="radio" name="linkQueryMode" value="fixed" /> Send a fixed default reply</label>
+            </div>
+          </div>
+          <label class="modal-field" id="linkQueryFixedRow">
+            If someone asks... (links, verified source, video courses, etc.)
+            <input type="text" id="linkQueryFixedText" value="Thanks for asking! Please DM us for details." />
+          </label>
+
+          <div class="link-btn-row">
+            <button type="button" id="btnToggleAdvanced" class="link-btn">Advanced settings ▾</button>
+            <button type="button" class="info-btn" tabindex="0">ⓘ<span class="tooltip-text">Nothing here is on by default, and anything left untouched is left out of the AI request entirely — only what you actually set below gets sent.</span></button>
+          </div>
+          <div id="replyTypeAdvancedBlock" class="hidden">
+
+            <label class="modal-field">
+              Reply length
+              <select id="replyLength">
+                <option value="" selected>Not set — let the AI decide</option>
+                <option value="short">Short (~under 40 characters)</option>
+                <option value="medium">Medium (~40-100 characters)</option>
+                <option value="long">Long (~100-200 characters)</option>
+              </select>
+            </label>
+
+            <label class="modal-field">
+              Emoji usage
+              <select id="replyEmojiUsage">
+                <option value="" selected>Not set — let the AI decide</option>
+                <option value="off">Off — no emoji</option>
+                <option value="minimal">Minimal — occasional</option>
+                <option value="expressive">Expressive — freely used</option>
+              </select>
+            </label>
+
+            <label class="checkbox no-mb">
+              <input type="checkbox" id="replyNamePersonalization" /> Use the commenter's first name in replies when available
+            </label>
+            <label class="checkbox no-mb">
+              <input type="checkbox" id="replyAntiRepetition" /> Vary wording so similar comments don't get identical replies
+            </label>
+            <label class="checkbox no-mb">
+              <input type="checkbox" id="replySentimentSkip" /> Skip negative/complaint comments and flag them for manual reply
+            </label>
+
+            <label class="modal-field">
+              Custom instructions <span class="opt">optional — describe the kind of comment/reply you want, keep under 300 characters</span>
+              <textarea id="replyCustomInstructions" rows="2" maxlength="300" placeholder="e.g. Keep replies upbeat and avoid mentioning exact refund amounts or prices"></textarea>
+            </label>
+          </div>
+
+          <div class="reply-type-save-row">
+            <button type="button" id="btnSaveReplyType" class="secondary">Save Reply Type</button>
+            <span id="replyTypeSaveConfirm" class="ai-test-status hidden">✅ Reply Type saved — request format updated</span>
+          </div>
+
+          <div class="link-btn-row">
+            <button type="button" id="btnToggleRequestFormat" class="link-btn">View / edit request format ▾</button>
+            <button type="button" class="info-btn" tabindex="0">ⓘ<span class="tooltip-text">Exactly what gets sent to the AI as its instructions, generated from your Reply Type choices above. You can edit it directly for full control — edits are kept as-is until you click "Reset to defaults" or save Reply Type again.</span></button>
+          </div>
+          <div id="requestFormatBlock" class="hidden">
+            <textarea id="aiRequestFormatBox" rows="10" class="request-format-box"></textarea>
+            <div id="requestFormatWarnings" class="request-format-warnings hidden"></div>
+            <button type="button" id="btnResetRequestFormat" class="secondary small">Reset to defaults</button>
+          </div>
+        </div>
+
+        <div class="ai-test-row">
+          <button type="button" id="btnTestConnection" class="secondary">Connect API</button>
+          <span id="aiTestStatus" class="ai-test-status"></span>
+          <button type="button" class="info-btn" tabindex="0">ⓘ<span class="tooltip-text">Checks your key is valid and reachable — doesn't generate any text, so it doesn't use any of your usage quota.</span></button>
+        </div>
+
+        <div class="field-card nested">
+          <p class="hint" style="font-weight:600;color:var(--text);margin-bottom:6px;">Preview sample replies<button type="button" class="info-btn" tabindex="0">ⓘ<span class="tooltip-text">Type one or more sample comments below (one per line) and see exactly what your current Reply Type settings would reply with — fully custom, doesn't need a Facebook tab open.</span></button></p>
+          <textarea id="previewCommentsInput" rows="4" placeholder="Is this course available in Hindi?&#10;🔥🔥🔥&#10;This is a scam, I want a refund"></textarea>
+          <button type="button" id="btnPreviewReplies" class="secondary small">Send</button>
+          <div id="previewRepliesResult" class="hidden"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="aiSettingsCancel" class="secondary">Cancel</button>
+          <button type="button" id="aiSettingsSave" class="primary">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- One-time automation risk disclaimer (v12.3) -->
+  <div id="tosOverlay" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span class="modal-title">⚠️ Before you start automating</span>
+      </div>
+      <p class="modal-field">
+        This extension automates liking and replying to comments by simulating the same clicks and typing a person
+        would do inside Facebook's own interface — it does not use Facebook's official Graph API.
+      </p>
+      <p class="modal-field">
+        Facebook's Automated Behavior policy generally prohibits this kind of automation. Using it carries a real
+        risk that Facebook could restrict, rate-limit, or take other action against this account or Page — even
+        with the delays, human-like typing, and CAPTCHA/checkpoint detection built into this extension, which
+        reduce that risk but don't eliminate it.
+      </p>
+      <p class="modal-field">
+        You're responsible for deciding whether that risk is acceptable for this account/Page. This is shown once;
+        your choice is saved on this device.
+      </p>
+      <label class="checkbox no-mb">
+        <input type="checkbox" id="tosCheckbox" /> I understand this risk and want to continue.
+      </label>
+      <div class="modal-actions">
+        <button type="button" id="tosCancel" class="secondary">Cancel</button>
+        <button type="button" id="tosAccept" class="primary" disabled>I Understand, Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Health Check results (v13) -->
+  <div id="healthCheckOverlay" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span class="modal-title">Health Check</span>
+        <button type="button" id="healthCheckClose" class="icon-btn" title="Close">✕</button>
+      </div>
+      <button type="button" id="btnHealthRecheck" class="secondary">↻ Re-check</button>
+      <div id="healthCheckResult"></div>
+    </div>
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>
